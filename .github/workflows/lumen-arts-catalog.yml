@@ -1,0 +1,29 @@
+name: Validate Lumen Arts catalog
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 6 * * *'
+permissions:
+  contents: write
+concurrency:
+  group: lumen-arts-catalog
+  cancel-in-progress: false
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node feeds/refresh-lumen-feed.mjs
+      - name: Publish validated feed changes only
+        shell: bash
+        run: |
+          if git diff --quiet -- feeds/lumen-arts-products.xml; then exit 0; fi
+          git config user.name "lumen-catalog[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- feeds/lumen-arts-products.xml
+          git commit -m "Refresh validated Lumen Arts feed"
+          git push
